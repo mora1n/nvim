@@ -142,10 +142,9 @@ return {
       { 'R', desc = 'Treesitter Search', mode = { 'o', 'x' } },
       { '<c-s>', desc = 'Toggle Flash Search', mode = 'c' },
 
-      -- Treesitter incremental selection
-      { '<CR>', desc = 'Init/Increment selection', mode = { 'n', 'v' } },
-      { '<TAB>', desc = 'Increment scope', mode = 'v' },
-      { '<S-TAB>', desc = 'Decrement node', mode = 'v' },
+      -- Treesitter incremental selection (Neovim built-in)
+      { 'an', desc = 'Increment Treesitter node', mode = 'v' },
+      { 'in', desc = 'Decrement Treesitter node', mode = 'v' },
 
       -- Surround.nvim keybindings (nvim-surround default mappings)
       { 'ys', desc = 'Add surround', mode = 'n' },
