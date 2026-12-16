@@ -11,40 +11,33 @@ return {
     event = utils.events.file,
     enabled = utils.not_vscode,
     config = function()
-      local lsp_dir = vim.fn.stdpath('config') .. '/lsp'
       local capabilities = utils.get_lsp_capabilities()
 
-      -- Load ty.lua for Python LSP
-      local ty_config = dofile(lsp_dir .. '/ty.lua')
-      if ty_config and vim.fn.executable('ty') == 1 then
-        vim.lsp.config('ty', {
-          cmd = ty_config.cmd,
-          filetypes = ty_config.filetypes,
-          root_dir = utils.find_root(ty_config.root_markers),
-          capabilities = capabilities,
-          flags = { debounce_text_changes = 150 },
-          on_attach = function(client, bufnr)
-            utils.setup_lsp_keymaps(bufnr)
-            utils.setup_lsp_highlight(client, bufnr)
-          end,
-        })
+      vim.lsp.config('*', {
+        capabilities = capabilities,
+        flags = { debounce_text_changes = 150 },
+      })
 
-        -- Auto-start LSP for Python files
-        vim.api.nvim_create_autocmd('FileType', {
-          pattern = 'python',
-          callback = function(args)
-            local root = utils.find_root(ty_config.root_markers)(vim.api.nvim_buf_get_name(args.buf))
-            if root then
-              vim.lsp.start({
-                name = 'ty',
-                cmd = ty_config.cmd,
-                root_dir = root,
-                capabilities = capabilities,
-                flags = { debounce_text_changes = 150 },
-              })
-            end
-          end,
-        })
+      local lsp_augroup = vim.api.nvim_create_augroup('NativeLspAttach', { clear = true })
+      vim.api.nvim_create_autocmd('LspAttach', {
+        group = lsp_augroup,
+        callback = function(args)
+          local client = vim.lsp.get_client_by_id(args.data.client_id)
+          utils.setup_lsp_keymaps(args.buf)
+          if client then
+            utils.setup_lsp_highlight(client, args.buf)
+          end
+        end,
+      })
+
+      local servers = {
+        { name = 'ty', bin = 'ty' },
+        { name = 'lua_ls', bin = 'lua-language-server' },
+      }
+      for _, server in ipairs(servers) do
+        if vim.fn.executable(server.bin) == 1 then
+          vim.lsp.enable(server.name)
+        end
       end
 
       -- Diagnostic configuration
