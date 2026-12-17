@@ -16,36 +16,41 @@ vim.opt.showmode = false
 --  See `:help 'clipboard'`
 vim.opt.clipboard = 'unnamedplus'
 
--- Use the terminal clipboard when no local X11/Wayland or tmux provider exists.
-local has_clipboard_backend = vim.env.TMUX ~= nil and vim.env.TMUX ~= ''
-  or (
-    vim.env.WAYLAND_DISPLAY ~= nil
-    and vim.env.WAYLAND_DISPLAY ~= ''
-    and vim.fn.executable('wl-copy') == 1
-    and vim.fn.executable('wl-paste') == 1
-  )
-  or (
-    vim.env.DISPLAY ~= nil
-    and vim.env.DISPLAY ~= ''
-    and (
-      vim.fn.executable('xsel') == 1
-      or vim.fn.executable('xclip') == 1
+-- Use the terminal clipboard when no local OS, X11/Wayland, or tmux provider exists.
+-- Skip OSC 52 inside VSCode (vscode-neovim runs headless without a terminal).
+if not vim.g.vscode then
+  local has_clipboard_backend = vim.fn.has('win32') == 1
+    or vim.fn.has('mac') == 1
+    or (vim.env.TMUX ~= nil and vim.env.TMUX ~= '')
+    or (
+      vim.env.WAYLAND_DISPLAY ~= nil
+      and vim.env.WAYLAND_DISPLAY ~= ''
+      and vim.fn.executable('wl-copy') == 1
+      and vim.fn.executable('wl-paste') == 1
     )
-  )
+    or (
+      vim.env.DISPLAY ~= nil
+      and vim.env.DISPLAY ~= ''
+      and (
+        vim.fn.executable('xsel') == 1
+        or vim.fn.executable('xclip') == 1
+      )
+    )
 
-if not has_clipboard_backend then
-  local osc52 = require('vim.ui.clipboard.osc52')
-  vim.g.clipboard = {
-    name = 'OSC 52',
-    copy = {
-      ['+'] = osc52.copy('+'),
-      ['*'] = osc52.copy('*'),
-    },
-    paste = {
-      ['+'] = osc52.paste('+'),
-      ['*'] = osc52.paste('*'),
-    },
-  }
+  if not has_clipboard_backend then
+    local osc52 = require('vim.ui.clipboard.osc52')
+    vim.g.clipboard = {
+      name = 'OSC 52',
+      copy = {
+        ['+'] = osc52.copy('+'),
+        ['*'] = osc52.copy('*'),
+      },
+      paste = {
+        ['+'] = osc52.paste('+'),
+        ['*'] = osc52.paste('*'),
+      },
+    }
+  end
 end
 
 -- Enable break indent
